@@ -25,6 +25,17 @@ def _settings(poll='30', threshold='80'):
     return mock.patch.object(progress_tracker, 'ADDON', addon)
 
 
+class TestWatchedSetting(unittest.TestCase):
+    def test_the_device_setting_is_used(self):
+        with _settings(threshold='65'):
+            self.assertEqual(progress_tracker.watched_threshold(), 65.0)
+
+    def test_blank_or_unusable_values_fall_back_to_eighty(self):
+        for value in ('', 'abc', '0', '101'):
+            with _settings(threshold=value):
+                self.assertEqual(progress_tracker.watched_threshold(), 80.0, value)
+
+
 class TestTracker(unittest.TestCase):
     def setUp(self):
         p = _settings()

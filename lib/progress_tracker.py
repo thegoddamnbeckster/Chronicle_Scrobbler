@@ -27,6 +27,18 @@ log   = Logger('tracker')
 # Hard floor: never send two scrobbles closer than this many seconds apart.
 MIN_INTERVAL = 15.0
 
+DEFAULT_WATCHED_PERCENT = 80.0
+
+
+def watched_threshold() -> float:
+    """This device's "watched" setting, 1-100. It decides the on-screen "marked as
+    watched" moment and goes to Chronicle with every report, which judges the report by it."""
+    try:
+        value = float(ADDON.getSetting('watched_threshold') or DEFAULT_WATCHED_PERCENT)
+    except (TypeError, ValueError):
+        return DEFAULT_WATCHED_PERCENT
+    return value if 1 <= value <= 100 else DEFAULT_WATCHED_PERCENT
+
 
 @dataclass
 class PlaybackState:
@@ -116,8 +128,7 @@ class ProgressTracker:
             return True
 
         # Rule 3: watched-threshold crossing (fire once per session)
-        threshold = float(ADDON.getSetting('watched_threshold') or 80)
-        if not self._state.watched_sent and media_info.percentage >= threshold:
+        if not self._state.watched_sent and media_info.percentage >= watched_threshold():
             return True
 
         return False
@@ -135,9 +146,8 @@ class ProgressTracker:
         if now is None:
             now = time.monotonic()
 
-        threshold = float(ADDON.getSetting('watched_threshold') or 80)
         just_crossed_watched = False
-        if not self._state.watched_sent and media_info.percentage >= threshold:
+        if not self._state.watched_sent and media_info.percentage >= watched_threshold():
             self._state.watched_sent = True
             just_crossed_watched = True
 

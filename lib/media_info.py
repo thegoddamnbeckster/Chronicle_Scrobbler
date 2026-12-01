@@ -11,6 +11,7 @@ import xbmc
 
 from lib.device_name import get_device_name
 from lib.logger import Logger
+from lib.progress_tracker import watched_threshold
 
 log = Logger('media_info')
 
@@ -253,7 +254,7 @@ class MediaInfo:
 
         Matches Chronicle.API's real ScrobbleRequestDto: mediaItemId, progressPercent,
         timestamp, deviceName, externalIds, title, year, mediaType, season, episode,
-        episodeTitle. No mediaItemId is included here — Chronicle resolves/creates the
+        episodeTitle, watchedPercent. No mediaItemId is included here — Chronicle resolves/creates the
         item from title/year/externalIds/mediaType (see
         ScrobbleService.FindOrCreateMediaItemAsync). title/year always identify the
         SHOW for an episode; season/episode/episodeTitle are what let Chronicle step
@@ -265,6 +266,7 @@ class MediaInfo:
             'title':           self.show_title if self.media_type == 'episode' else self.title,
             'year':            self.year,
             'progressPercent': round(self.percentage, 2),
+            'watchedPercent':  watched_threshold(),
             'externalIds':     self.external_ids,
             'deviceName':      get_device_name(),
         }

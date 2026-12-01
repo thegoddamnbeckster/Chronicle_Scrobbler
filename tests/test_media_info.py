@@ -159,12 +159,19 @@ class TestPayloads(unittest.TestCase):
         p = mock.patch.object(media_info, 'get_device_name', return_value='Shield')
         p.start()
         self.addCleanup(p.stop)
+        w = mock.patch.object(media_info, 'watched_threshold', return_value=80.0)
+        self.watched = w.start()
+        self.addCleanup(w.stop)
 
     def test_movie_scrobble_payload(self):
         m = MediaInfo(1, _movie(), {'percentage': 33.333})
         self.assertEqual(m.to_scrobble_payload(), {
-            'mediaType': 'movie', 'title': 'Heat', 'year': 1995, 'progressPercent': 33.33,
+            'mediaType': 'movie', 'title': 'Heat', 'year': 1995, 'progressPercent': 33.33, 'watchedPercent': 80.0,
             'externalIds': {'imdb': 'tt0113277', 'tmdb': '949'}, 'deviceName': 'Shield'})
+
+    def test_scrobble_payload_carries_this_devices_watched_setting(self):
+        self.watched.return_value = 65.0
+        self.assertEqual(MediaInfo(1, _movie(), {}).to_scrobble_payload()['watchedPercent'], 65.0)
 
     def test_episode_payload_identifies_the_show_and_adds_episode_fields(self):
         item = {'type': 'episode', 'title': 'Pilot', 'showtitle': 'Show', 'season': 1, 'episode': 2}

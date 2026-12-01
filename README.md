@@ -135,6 +135,7 @@ Kodi (this addon)
   "mediaType": "movie",
   "externalIds": {"imdb": "tt1234567", "tmdb": "12345"},
   "progressPercent": 87.5,
+  "watchedPercent": 80,
   "deviceName": "Kodi"
 }
 ```

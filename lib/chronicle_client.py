@@ -63,6 +63,7 @@ class ChronicleClient:
             mediaType      (str, optional)   'movie' | 'tv_episode' | 'tv_show' | 'track'
             externalIds    (dict, optional)  {'imdb': '...', 'tmdb': '...', 'tvdb': '...'}
             progressPercent (float)          0.0-100.0
+            watchedPercent (float, optional) 1-100; this device's "watched" setting
             timestamp      (str, optional)   ISO-8601; server defaults to "now"
             deviceName     (str, optional)
 
