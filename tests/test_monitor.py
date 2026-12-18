@@ -230,6 +230,24 @@ class TestPlayer(unittest.TestCase):
             self.player.onPlayBackSeek(1000, 500)
         self.assertEqual(send.call_count, 2)
 
+    def test_stop_pause_and_end_tell_chronicle_the_device_stopped(self):
+        self.tracker.start_session(_Media())
+        self.player.onPlayBackPaused()
+        self.assertEqual(self.client.stopped.call_count, 1)
+        self.player.onPlayBackStopped()
+        self.assertEqual(self.client.stopped.call_count, 2)
+
+    def test_nothing_is_announced_when_no_session_was_running(self):
+        self.player.onPlayBackPaused()
+        self.player.onPlayBackStopped()
+        self.client.stopped.assert_not_called()
+
+    def test_a_failing_stop_notice_never_breaks_the_stop(self):
+        self.tracker.start_session(_Media())
+        self.client.stopped.side_effect = RuntimeError('down')
+        self.player.onPlayBackStopped()
+        self.assertFalse(self.tracker.has_session)
+
     def test_error_stops_the_session(self):
         self.tracker.start_session(_Media())
         self.player.onPlayBackError()

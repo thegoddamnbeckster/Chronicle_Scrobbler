@@ -53,6 +53,7 @@ import xbmcvfs
 
 from lib.logger import Logger
 from lib.chronicle_client import ChronicleClient
+from lib.device_name import get_device_name
 from lib.media_info import MediaInfo
 from lib.progress_tracker import ProgressTracker
 
@@ -104,11 +105,14 @@ class ChroniclePlayer(xbmc.Player):
 
     def onPlayBackPaused(self):
         log.info('Playback paused — scrobbling suspended')
-        # No action needed: ProgressTracker.should_scrobble() returns False while paused.
+        # ProgressTracker.should_scrobble() returns False while paused; tell Chronicle so the
+        # Now Playing card does not keep showing it until its activity window runs out.
+        if self._tracker.snapshot() is not None:
+            self._announce_stopped()
 
     def onPlayBackResumed(self):
         log.info('Playback resumed')
-        self._send_update()
+        self._send_update(force=True)   # brings the Now Playing card back at once
 
     def onPlayBackStopped(self):
         log.info('Playback stopped')
@@ -215,8 +219,17 @@ class ChroniclePlayer(xbmc.Player):
             state = self._tracker.snapshot()   # before end_session() clears it
             self._tracker.end_session()
 
+        if state is not None:
+            self._announce_stopped()
         if state is not None and state.watched_sent:
             self._write_rating_signal(state)
+
+    def _announce_stopped(self) -> None:
+        """Tell Chronicle this device is no longer playing (never raises)."""
+        try:
+            self._client.stopped(get_device_name())
+        except Exception as exc:
+            log.debug('Could not announce stop: {0}'.format(exc))
 
     def _write_rating_signal(self, state) -> None:
         """Drops a small JSON file for the separate Chronicle Rating add-on's own

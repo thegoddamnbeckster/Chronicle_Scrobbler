@@ -100,6 +100,27 @@ class ChronicleClient:
             log.error('Scrobble failed: {0}'.format(exc))
             return False
 
+    def stopped(self, device_name: str) -> bool:
+        """POST /api/v1/scrobble/stopped -- this device's playback ended or paused, so
+        Chronicle's Now Playing card drops it at once instead of after its activity window.
+        Best effort: a failure is only logged, the card then fades out on its own.
+        """
+        base_url, api_key = self._settings()
+        if not health.not_configured(base_url, api_key):
+            return False
+        req = self._build_request(
+            base_url, api_key, '/api/v1/scrobble/stopped', data={'deviceName': device_name}, method='POST')
+
+        def _do():
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                return resp.status in (200, 201, 204)
+
+        try:
+            return call_with_timeout(_do, timeout=10)
+        except Exception as exc:
+            log.debug('Stopped notice failed: {0}'.format(exc))
+            return False
+
     def get_resume_state(self, payload: dict) -> dict:
         """POST /api/v1/scrobble/resume — the cross-device "resume where I left off"
         check, called on playback start before this device has any local resume
